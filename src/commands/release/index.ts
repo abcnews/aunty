@@ -78,15 +78,17 @@ export async function run(options: ReleaseOptions = {}): Promise<number> {
     nextVersion = bumpSelection as string;
   }
 
-  // 4. Install exact dependencies from the lockfile, so we never release with
-  // stale node_modules. Runs before the release checks because it may touch
-  // the working tree, which the clean-branch check needs to see.
-  const ciSpinner = spin("Installing dependencies (npm ci)...");
+  // 4. Sync node_modules with package.json/package-lock.json, so we never
+  // release with stale dependencies (e.g. after pulling without installing).
+  // npm install is a near no-op when already in sync. Runs before the release
+  // checks because it may rewrite package-lock.json, which the clean-branch
+  // check will then flag. Skip audit/fund network calls for speed.
+  const installSpinner = spin("Installing dependencies (npm install)...");
   try {
-    await $`npm ci`.quiet();
-    ciSpinner.stop("Dependencies installed");
+    await $`npm install --prefer-offline --no-audit --no-fund`.quiet();
+    installSpinner.stop("Dependencies installed");
   } catch (err: any) {
-    ciSpinner.cancel("npm ci failed");
+    installSpinner.cancel("npm install failed");
     if (err.stdout) process.stdout.write(err.stdout);
     if (err.stderr) process.stderr.write(err.stderr);
     return 1;
