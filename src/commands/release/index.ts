@@ -78,11 +78,7 @@ export async function run(options: ReleaseOptions = {}): Promise<number> {
     nextVersion = bumpSelection as string;
   }
 
-  // 4. Sync node_modules with package.json/package-lock.json, so we never
-  // release with stale dependencies (e.g. after pulling without installing).
-  // npm install is a near no-op when already in sync. Runs before the release
-  // checks because it may rewrite package-lock.json, which the clean-branch
-  // check will then flag. Skip audit/fund network calls for speed.
+  // 4. Install any required deps
   const installSpinner = spin("Installing dependencies (npm install)...");
   try {
     await $`npm install --prefer-offline --no-audit --no-fund`.quiet();
