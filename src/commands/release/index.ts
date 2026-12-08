@@ -78,7 +78,21 @@ export async function run(options: ReleaseOptions = {}): Promise<number> {
     nextVersion = bumpSelection as string;
   }
 
-  // 4. Run pre-release checks
+  // 4. Install exact dependencies from the lockfile, so we never release with
+  // stale node_modules. Runs before the release checks because it may touch
+  // the working tree, which the clean-branch check needs to see.
+  const ciSpinner = spin("Installing dependencies (npm ci)...");
+  try {
+    await $`npm ci`.quiet();
+    ciSpinner.stop("Dependencies installed");
+  } catch (err: any) {
+    ciSpinner.cancel("npm ci failed");
+    if (err.stdout) process.stdout.write(err.stdout);
+    if (err.stderr) process.stderr.write(err.stderr);
+    return 1;
+  }
+
+  // 5. Run pre-release checks
   const checkResult = await runReleaseCheck({
     skipHeader: true,
     quiet: true,
@@ -91,7 +105,7 @@ export async function run(options: ReleaseOptions = {}): Promise<number> {
     return checkResult;
   }
 
-  // 5. Bump version locally
+  // 6. Bump version locally
   try {
     await $`npm version ${nextVersion}`;
   } catch (err) {
@@ -103,7 +117,7 @@ export async function run(options: ReleaseOptions = {}): Promise<number> {
     return 1;
   }
 
-  // 6. Push local changes and version tag to remote
+  // 7. Push local changes and version tag to remote
   const pushSpinner = spin("Pushing release & tag to remote...");
   try {
     await $`git push origin HEAD --follow-tags`.quiet();
@@ -119,7 +133,7 @@ export async function run(options: ReleaseOptions = {}): Promise<number> {
     return 1;
   }
 
-  // 7. Deploy the release
+  // 8. Deploy the release
   // Opted-in stable releases publish a transparent `<major>.x.x-latest.html` iframe redirect.
   // `?path=<segment>` → `<version>/<segment>/`; other query params and the hash are forwarded.
   const target = `${PUBLIC_PROJECTS_URL}${slugifyStrict(projectName)}/${nextVersion}/`;
