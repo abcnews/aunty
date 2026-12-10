@@ -23,7 +23,8 @@
     "lint": "eslint src",
     "clean": "rimraf dist",
     "prebuild": "npm run clean",
-    "release": "np"
+    "release": "np",
+    "test:docker": "docker build -t aunty-test . && docker run --rm aunty-test"
   },
   "publishConfig": {
     "access": "public"
