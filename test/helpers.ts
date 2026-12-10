@@ -1,4 +1,5 @@
-process.env.npm_config_offline = "true";
+// Use the npm cache when possible, but fall back to the network for misses
+process.env.npm_config_prefer_offline = "true";
 
 import fs from "node:fs/promises";
 import path from "node:path";
