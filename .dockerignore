@@ -1,0 +1,7 @@
+.git
+node_modules
+dist
+.test-temp
+.jest-test-projects
+working
+**/.DS_Store
